@@ -1,0 +1,253 @@
+// A Lezer grammar for jq 1.8, modelled on the yacc grammar in jq's
+// src/parser.y.
+
+@precedence {
+  suffix @left,
+  catch @right,
+  prefix,
+  times @left,
+  plus @left,
+  compare @left,
+  and @left,
+  or @left,
+  update @right,
+  alternative @right,
+  dictPipe @right
+}
+
+@top Program {
+  ModuleDirective?
+  (Import | Include)*
+  query?
+}
+
+ModuleDirective { kw<"module"> ObjectExpression ";" }
+
+Import {
+  kw<"import"> String kw<"as"> (VariableDefinition | ModuleName) ObjectExpression? ";"
+}
+
+Include { kw<"include"> String ObjectExpression? ";" }
+
+// A query is a pipeline of comma-separated expressions. A function
+// definition, an `as` binding or a label reaches to the end of the query it
+// starts, so it can come first, after a `|` or after a `,`, and the names it
+// defines are in scope for the rest of that query.
+query {
+  queryTail |
+  PipeExpression |
+  sequence |
+  sequence "," queryTail
+}
+
+queryTail {
+  FunctionDefinition query? |
+  BindingExpression |
+  LabelExpression
+}
+
+PipeExpression { sequence "|" query }
+
+sequence { expression | CommaExpression }
+
+CommaExpression { sequence "," expression }
+
+FunctionDefinition {
+  kw<"def"> FunctionName ParamList? ":" query ";"
+}
+
+ParamList { "(" param (";" param)* ")" }
+
+param { VariableDefinition | ParameterName }
+
+BindingExpression { expression kw<"as"> patterns "|" query }
+
+LabelExpression { kw<"label"> VariableDefinition "|" query }
+
+expression { term | BinaryExpression }
+
+BinaryExpression {
+  expression !alternative AlternativeOp expression |
+  expression !update UpdateOp expression |
+  expression !or kw<"or"> expression |
+  expression !and kw<"and"> expression |
+  expression !compare CompareOp expression |
+  expression !plus (ArithOp<"+"> | ArithOp<"-">) expression |
+  expression !times (ArithOp<"*"> | ArithOp<"/"> | ArithOp<"%">) expression
+}
+
+// `try` binds tighter than every operator, so its body is a single term.
+TryExpression { kw<"try"> term (!catch kw<"catch"> term)? }
+
+term {
+  Identity |
+  RecursiveDescent |
+  Field |
+  QuotedField { "." String } |
+  Number |
+  String |
+  Format |
+  BooleanLiteral |
+  Null |
+  VariableName |
+  Call |
+  ParenthesizedExpression |
+  ArrayExpression |
+  ObjectExpression |
+  ReduceExpression |
+  ForeachExpression |
+  IfExpression |
+  BreakExpression |
+  UnaryExpression |
+  TryExpression |
+  SuffixExpression
+}
+
+Identity { "." }
+
+UnaryExpression { !prefix ArithOp<"-"> term }
+
+// `.a`, `.[0]`, `.[1:3]`, `."a"` and `?` after a term.
+SuffixExpression {
+  term !suffix (
+    Field |
+    "." String |
+    "."? "[" "]" |
+    "."? "[" query "]" |
+    "."? "[" query? ":" query? "]" |
+    Optional { "?" }
+  )
+}
+
+ParenthesizedExpression { "(" query ")" }
+
+ArrayExpression { "[" query? "]" }
+
+ObjectExpression { "{" (ObjectEntry ("," ObjectEntry)*)? "}" }
+
+ObjectEntry {
+  (PropertyName | VariableName | String | Format) (":" objectValue)? |
+  "(" query ")" ":" objectValue
+}
+
+// An object value can't use `,` without parentheses, because the comma
+// starts the next entry.
+objectValue {
+  expression |
+  ObjectValuePipe { objectValue !dictPipe "|" objectValue }
+}
+
+Call { Identifier ArgList? }
+
+ArgList { "(" query (";" query)* ")" }
+
+ReduceExpression {
+  kw<"reduce"> expression kw<"as"> patterns "(" query ";" query ")"
+}
+
+ForeachExpression {
+  kw<"foreach"> expression kw<"as"> patterns "(" query ";" query (";" query)? ")"
+}
+
+IfExpression {
+  kw<"if"> query kw<"then"> query
+  (kw<"elif"> query kw<"then"> query)*
+  (kw<"else"> query)?
+  kw<"end">
+}
+
+BreakExpression { kw<"break"> VariableName }
+
+Format { FormatName String? }
+
+// `?//` tries each pattern in turn.
+patterns { pattern ("?" AlternativeOp pattern)* }
+
+pattern { VariableDefinition | ArrayPattern | ObjectPattern }
+
+ArrayPattern { "[" pattern ("," pattern)* "]" }
+
+ObjectPattern { "{" objectPatternEntry ("," objectPatternEntry)* "}" }
+
+objectPatternEntry {
+  VariableDefinition (":" pattern)? |
+  (PropertyName | String) ":" pattern |
+  "(" query ")" ":" pattern
+}
+
+@skip {} {
+  String {
+    stringStart (stringContent | Escape | Interpolation)* stringEnd
+  }
+}
+
+Interpolation { InterpolationStart query InterpolationEnd { ")" } }
+
+FunctionName { identifier }
+ParameterName { identifier }
+Identifier { identifier }
+ModuleName { identifier }
+// jq lets an object key be any keyword, as in `{end: 1}`.
+PropertyName { identifier | keyword }
+
+keyword {
+  kw<"def"> | kw<"if"> | kw<"then"> | kw<"elif"> | kw<"else"> | kw<"end"> |
+  kw<"as"> | kw<"reduce"> | kw<"foreach"> | kw<"try"> | kw<"catch"> |
+  kw<"label"> | kw<"break"> | kw<"import"> | kw<"include"> | kw<"module"> |
+  kw<"and"> | kw<"or"> | kw<"true"> | kw<"false"> | kw<"null">
+}
+VariableDefinition { variable }
+VariableName { variable }
+
+BooleanLiteral { kw<"true"> | kw<"false"> }
+Null { kw<"null"> }
+
+kw<word> { @specialize[@name={word}]<identifier, word> }
+
+ArithOp<op> { op }
+
+@skip { space | Comment }
+
+@local tokens {
+  stringEnd[@name="\""] { '"' }
+  InterpolationStart { "\\(" }
+  Escape { "\\" ![(] }
+  @else stringContent
+}
+
+@tokens {
+  space { @whitespace+ }
+  Comment { "#" ![\n]* }
+
+  stringStart[@name="\""] { '"' }
+
+  identifierStart { @asciiLetter | "_" }
+  identifierChar { identifierStart | @digit }
+  word { identifierStart identifierChar* }
+
+  // A module's functions are written `name::function`.
+  identifier { (word "::")* word }
+
+  variable { "$" (word "::")* word }
+  FormatName { "@" word }
+
+  Field { "." word }
+  RecursiveDescent { ".." }
+
+  exponent { $[eE] $[+\-]? @digit+ }
+  Number {
+    (@digit+ ("." @digit*)? | "." @digit+) exponent?
+  }
+
+  AlternativeOp { "//" }
+  UpdateOp { "=" | "|=" | "+=" | "-=" | "*=" | "/=" | "%=" | "//=" }
+  CompareOp { "==" | "!=" | "<" | "<=" | ">" | ">=" }
+
+  "+" "-" "*" "/" "%"
+  "(" ")" "[" "]" "{" "}"
+  "," ";" ":" "|" "?" "."
+
+  @precedence { Number, Field, RecursiveDescent, "." }
+}
+
+@detectDelim
