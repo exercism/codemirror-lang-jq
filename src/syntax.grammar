@@ -126,7 +126,7 @@ ArrayExpression { "[" query? "]" }
 ObjectExpression { "{" (ObjectEntry ("," ObjectEntry)*)? "}" }
 
 ObjectEntry {
-  (PropertyName | VariableName | String | Format) (":" objectValue)? |
+  (PropertyName | VariableName | String) (":" objectValue)? |
   "(" query ")" ":" objectValue
 }
 

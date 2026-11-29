@@ -1,0 +1,36 @@
+# Empty array and object
+
+[], {}
+
+==> Program(CommaExpression(ArrayExpression("[","]"),",",ObjectExpression("{","}")))
+
+# Array of a query
+
+[.[] | . * 2]
+
+==> Program(ArrayExpression("[",PipeExpression(SuffixExpression(Identity("."),"[","]"),"|",BinaryExpression(Identity("."),ArithOp("*"),Number)),"]"))
+
+# Object entries
+
+{a, b: 1, "c": 2, (.k): 3, $v}
+
+==> Program(ObjectExpression("{",ObjectEntry(PropertyName),",",ObjectEntry(PropertyName,":",Number),",",ObjectEntry(String("\"","\""),":",Number),",",ObjectEntry("(",Field,")",":",Number),",",ObjectEntry(VariableName),"}"))
+
+# Object value with a pipe
+
+{a: .b | length}
+
+==> Program(ObjectExpression("{",ObjectEntry(PropertyName,":",ObjectValuePipe(Field,"|",Call(Identifier))),"}"))
+
+# Object value with an operator
+
+{x: 1 + 2}
+
+==> Program(ObjectExpression("{",ObjectEntry(PropertyName,":",BinaryExpression(Number,ArithOp("+"),Number)),"}"))
+
+# Keyword as an object key
+
+{end: 1, if: 2}
+
+==> Program(ObjectExpression("{",ObjectEntry(PropertyName(end),":",Number),",",ObjectEntry(PropertyName(if),":",Number),"}"))
+

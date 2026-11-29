@@ -1,0 +1,42 @@
+# Identity and fields
+
+.foo.bar
+
+==> Program(SuffixExpression(Field,Field))
+
+# Recursive descent
+
+..
+
+==> Program(RecursiveDescent)
+
+# Quoted field
+
+."a b"
+
+==> Program(QuotedField(".",String("\"","\"")))
+
+# Index, iterate and slice
+
+.[0] | .[] | .[2:4] | .[:1] | .[-1:]
+
+==> Program(PipeExpression(SuffixExpression(Identity("."),"[",Number,"]"),"|",PipeExpression(SuffixExpression(Identity("."),"[","]"),"|",PipeExpression(SuffixExpression(Identity("."),"[",Number,":",Number,"]"),"|",PipeExpression(SuffixExpression(Identity("."),"[",":",Number,"]"),"|",SuffixExpression(Identity("."),"[",UnaryExpression(ArithOp("-"),Number),":","]"))))))
+
+# Optional suffixes
+
+.a? | .[]?
+
+==> Program(PipeExpression(SuffixExpression(Field,Optional("?")),"|",SuffixExpression(SuffixExpression(Identity("."),"[","]"),Optional("?"))))
+
+# Index after a field with a dot
+
+.a.[0]
+
+==> Program(SuffixExpression(Field,".","[",Number,"]"))
+
+# Variable with fields
+
+$x.a[0]
+
+==> Program(SuffixExpression(SuffixExpression(VariableName,Field),"[",Number,"]"))
+

@@ -1,0 +1,43 @@
+# Numbers
+
+[1, 2.5, .5, 1e3, 1.5E-2]
+
+==> Program(ArrayExpression("[",CommaExpression(CommaExpression(CommaExpression(CommaExpression(Number,",",Number),",",Number),",",Number),",",Number),"]"))
+
+# Booleans and null
+
+[true, false, null]
+
+==> Program(ArrayExpression("[",CommaExpression(CommaExpression(BooleanLiteral(true),",",BooleanLiteral(false)),",",Null(null)),"]"))
+
+# String with escapes
+
+"a\tb\"c"
+
+==> Program(String("\"",Escape,Escape,"\""))
+
+# String interpolation
+
+"total: \(.a + 1)!"
+
+==> Program(String("\"",Interpolation(InterpolationStart,BinaryExpression(Field,ArithOp("+"),Number),InterpolationEnd(")")),"\""))
+
+# Format string
+
+@base64 "x\(.)"
+
+==> Program(Format(FormatName,String("\"",Interpolation(InterpolationStart,Identity("."),InterpolationEnd(")")),"\"")))
+
+# Bare format
+
+@csv
+
+==> Program(Format(FormatName))
+
+# Comment
+
+# note
+. # trailing
+
+==> Program(Comment,Identity("."),Comment)
+

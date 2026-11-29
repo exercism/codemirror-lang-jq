@@ -1,0 +1,48 @@
+# If with elif and else
+
+if . > 0 then "pos" elif . < 0 then "neg" else "zero" end
+
+==> Program(IfExpression(if,BinaryExpression(Identity("."),CompareOp,Number),then,String("\"","\""),elif,BinaryExpression(Identity("."),CompareOp,Number),then,String("\"","\""),else,String("\"","\""),end))
+
+# If without else
+
+if . then 1 end
+
+==> Program(IfExpression(if,Identity("."),then,Number,end))
+
+# Reduce
+
+reduce .[] as $x (0; . + $x)
+
+==> Program(ReduceExpression(reduce,SuffixExpression(Identity("."),"[","]"),as,VariableDefinition,"(",Number,";",BinaryExpression(Identity("."),ArithOp("+"),VariableName),")"))
+
+# Foreach with extract
+
+foreach .[] as $x (0; . + $x; [$x, .])
+
+==> Program(ForeachExpression(foreach,SuffixExpression(Identity("."),"[","]"),as,VariableDefinition,"(",Number,";",BinaryExpression(Identity("."),ArithOp("+"),VariableName),";",ArrayExpression("[",CommaExpression(VariableName,",",Identity(".")),"]"),")"))
+
+# Reduce over an expression
+
+reduce .[] / 2 as $x (0; . + $x)
+
+==> Program(ReduceExpression(reduce,BinaryExpression(SuffixExpression(Identity("."),"[","]"),ArithOp("/"),Number),as,VariableDefinition,"(",Number,";",BinaryExpression(Identity("."),ArithOp("+"),VariableName),")"))
+
+# Try and catch
+
+try error("x") catch .
+
+==> Program(TryExpression(try,Call(Identifier,ArgList("(",String("\"","\""),")")),catch,Identity(".")))
+
+# Nested try takes the catch
+
+try try 1 catch 2
+
+==> Program(TryExpression(try,TryExpression(try,Number,catch,Number)))
+
+# Label and break
+
+label $out | .[] | if . > 2 then ., break $out else . end
+
+==> Program(LabelExpression(label,VariableDefinition,"|",PipeExpression(SuffixExpression(Identity("."),"[","]"),"|",IfExpression(if,BinaryExpression(Identity("."),CompareOp,Number),then,CommaExpression(Identity("."),",",BreakExpression(break,VariableName)),else,Identity("."),end))))
+

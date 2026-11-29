@@ -1,0 +1,46 @@
+# Function without parameters
+
+def double: . * 2; double
+
+==> Program(FunctionDefinition(def,FunctionName,":",BinaryExpression(Identity("."),ArithOp("*"),Number),";"),Call(Identifier))
+
+# Function with parameters
+
+def f(g; $x): g + $x; f(.; 2)
+
+==> Program(FunctionDefinition(def,FunctionName,ParamList("(",ParameterName,";",VariableDefinition,")"),":",BinaryExpression(Call(Identifier),ArithOp("+"),VariableName),";"),Call(Identifier,ArgList("(",Identity("."),";",Number,")")))
+
+# Nested definitions
+
+def outer: def inner: 1; inner + 1; outer
+
+==> Program(FunctionDefinition(def,FunctionName,":",FunctionDefinition(def,FunctionName,":",Number,";"),BinaryExpression(Call(Identifier),ArithOp("+"),Number),";"),Call(Identifier))
+
+# Definitions without a main query
+
+def a: 1;
+def b: 2;
+
+==> Program(FunctionDefinition(def,FunctionName,":",Number,";"),FunctionDefinition(def,FunctionName,":",Number,";"))
+
+# Definition after a comma
+
+1, def f: 2; f
+
+==> Program(Number,",",FunctionDefinition(def,FunctionName,":",Number,";"),Call(Identifier))
+
+# Module-qualified call
+
+lib::helper(1)
+
+==> Program(Call(Identifier,ArgList("(",Number,")")))
+
+# Import and include
+
+import "lib" as lib;
+import "data" as $data;
+include "util" {search: "./"};
+lib::f
+
+==> Program(Import(import,String("\"","\""),as,ModuleName,";"),Import(import,String("\"","\""),as,VariableDefinition,";"),Include(include,String("\"","\""),ObjectExpression("{",ObjectEntry(PropertyName,":",String("\"","\"")),"}"),";"),Call(Identifier))
+

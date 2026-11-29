@@ -1,0 +1,30 @@
+# Simple binding
+
+. as $x | $x + 1
+
+==> Program(BindingExpression(Identity("."),as,VariableDefinition,"|",BinaryExpression(VariableName,ArithOp("+"),Number)))
+
+# Binding body reaches the end
+
+. as $x | $x, 1 | 2
+
+==> Program(BindingExpression(Identity("."),as,VariableDefinition,"|",PipeExpression(CommaExpression(VariableName,",",Number),"|",Number)))
+
+# Destructuring
+
+. as [$a, {b: $c, $d}] | $a
+
+==> Program(BindingExpression(Identity("."),as,ArrayPattern("[",VariableDefinition,",",ObjectPattern("{",PropertyName,":",VariableDefinition,",",VariableDefinition,"}"),"]"),"|",VariableName))
+
+# Alternative patterns
+
+. as [$a] ?// $a | $a
+
+==> Program(BindingExpression(Identity("."),as,ArrayPattern("[",VariableDefinition,"]"),"?",AlternativeOp,VariableDefinition,"|",VariableName))
+
+# Binding after an operator
+
+1 + 2 as $x | $x
+
+==> Program(BindingExpression(BinaryExpression(Number,ArithOp("+"),Number),as,VariableDefinition,"|",VariableName))
+

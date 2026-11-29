@@ -11,22 +11,20 @@
             import { EditorView, basicSetup } from "codemirror";
             import { jq } from "./src/index.ts";
 
-            const doc = `
-      # Booleans
+            const doc = `# Count the words in a phrase
+def words:
+  ascii_downcase
+  | [scan("[a-z0-9]+('[a-z0-9]+)*")];
 
-      true
-      false
+def count_words($phrase):
+  reduce ($phrase | words | .[]) as $word ({}; .[$word] += 1);
 
-      # Integers
-
-      5
-      1000
-
-      # Floating-point numbers
-
-      3.2
-      1.134123
-      `
+.sentence as $s
+| if $s == "" then {} else count_words($s) end
+| to_entries
+| map("\\(.key): \\(.value)")
+| join(", ")
+`
 
             new EditorView({
               doc: doc,
