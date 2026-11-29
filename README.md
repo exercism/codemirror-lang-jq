@@ -5,7 +5,7 @@
 This package gives the CodeMirror 6 editor a Lezer grammar for jq 1.8, with highlighting, indentation, folding and autocompletion.
 Exercism uses it in the in-browser editor for the jq track.
 
-⚠️ Keep the versions of these dependencies as they are, so that the package works on the Exercism website:
+The Exercism website needs these dependency ranges, so keep them as they are in `package.json`:
 
 ```json
 "@codemirror/language": "^6.10.1",
@@ -37,18 +37,18 @@ new EditorView({
 - It indents the body of a `def`, an `if`, a `reduce` or a `foreach`, and the contents of brackets. It folds the same blocks.
 - Its autocompletion offers:
   - jq's keywords, and snippets for a function, `if` with and without `elif`, `reduce`, `foreach`, `try` and `catch`, an `as $x |` binding, a label, and an import.
-  - jq 1.8's built-in functions. Each arity is a separate option, so `range` appears three times, as `range(upto)`, `range(from; upto)` and `range(from; upto; by)`.
+  - jq 1.8's built-in functions. A function with several argument counts gets one option per count. For example, `range` appears three times: `range(upto)`, `range(from; upto)` and `range(from; upto; by)`.
   - the string formats after `@`, and `$ENV` and `$__loc__` after `$`.
-  - the functions defined in the file that are in scope at the cursor, with their parameters, and the parameters of the function around the cursor.
-  - the variables in scope at the cursor. These are the ones bound by `as`, `reduce`, `foreach` and `label`, and the function's `$` parameters.
+  - functions defined in the file and in scope at the cursor, with their parameters, and the parameters of the function that the cursor is inside.
+  - variables in scope at the cursor: those bound by `as`, `reduce`, `foreach` and `label`, and the `$` parameters of the enclosing function.
 
-The completion offers nothing inside comments, strings and field names, apart from inside a string's `\(...)`.
+Completion is active in code and inside a string's `\(...)`. It is off in comments, strings and field names.
 
 ## How the grammar is built
 
-The grammar in `src/syntax.grammar` follows the yacc grammar in jq's own [`src/parser.y`](https://github.com/jqlang/jq/blob/master/src/parser.y), so it reads code the way jq does.
-For example, `,` binds more tightly than `|`, and a `def`, an `as` binding or a `label` reaches to the end of the query it starts.
-The tree keeps definitions (`FunctionName`, `ParameterName`, `VariableDefinition`) separate from references (`Identifier`, `VariableName`), and the completion uses them to find the names in scope.
+The grammar in `src/syntax.grammar` follows the yacc grammar in jq's own [`src/parser.y`](https://github.com/jqlang/jq/blob/master/src/parser.y), so it parses code the way jq does.
+For example, `,` is grouped before `|`, so `a, b | c` means `(a, b) | c`. A `def`, an `as` binding or a `label` covers everything after it, up to the end of the query.
+The syntax tree uses different node types for definitions (`FunctionName`, `ParameterName`, `VariableDefinition`) and references (`Identifier`, `VariableName`). The completion uses the definition nodes to find the names in scope.
 
 ## Prerequisites
 
@@ -60,8 +60,7 @@ Run `bun install` to install all dependencies.
 
 ## Developing
 
-To help with development, run `bun run dev`.
-This starts a [Vite](https://vite.dev/) dev server (usually at http://localhost:5173/) that renders `index.html` with some sample jq code.
+Run `bun run dev` to start a [Vite](https://vite.dev/) dev server (usually at http://localhost:5173/). It shows `index.html` with some sample jq code.
 
 The grammar is in `src/syntax.grammar`, and the completion is in `src/complete.ts` and `src/builtins.ts`.
 
