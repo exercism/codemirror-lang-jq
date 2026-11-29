@@ -64,6 +64,11 @@ Run `bun run dev` to start a [Vite](https://vite.dev/) dev server (usually at ht
 
 The grammar is in `src/syntax.grammar`, and the completion is in `src/complete.ts` and `src/builtins.ts`.
 
+## Building
+
+Run `bun run prepare` to build the package into `dist`.
+`bun install` also runs it.
+
 ## Testing
 
 Run `bun run test`. It builds the package and then runs the tests in `test/`.
@@ -80,4 +85,6 @@ Run `bun run test`. It builds the package and then runs the tests in `test/`.
 
 ## Publishing
 
-Run `bun publish` to publish the package to NPM.
+To publish a new version, set `version` in `package.json` and commit it.
+Then push a tag of the same version with a `v` in front, such as `v1.0.1`.
+The publish workflow builds and tests the package, then publishes it to npm.
